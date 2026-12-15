@@ -20,7 +20,7 @@ const db = require('../db');
 const router = express.Router();
 
 const REPO_URL = process.env.CLM_REPO_URL
-  || 'https://github.com/rmm-01/claude-code-limiter-con-verificador-uninstall.git';
+  || 'https://github.com/rmm-01/claude-code-limiter-custom.git';
 
 const PENDING_UNINSTALL_TTL_MS = 5 * 60 * 1000; // 5 minutes
 

@@ -38,8 +38,8 @@ DOMAIN=limiter.tudominio.com ADMIN_PASSWORD=tu-password-seguro docker compose up
 
 ```bash
 # Clonar el repo
-git clone https://github.com/rmm-01/claude-code-limiter.git
-cd claude-code-limiter
+git clone https://github.com/rmm-01/claude-code-limiter-custom.git
+cd claude-code-limiter-custom
 
 # Instalar dependencias del servidor
 cd packages/server

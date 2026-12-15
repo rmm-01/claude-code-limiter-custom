@@ -131,8 +131,8 @@ export function AddUserModal({ open, onClose, onCreated, showToast }: AddUserMod
     }
   };
 
-  const REPO_URL = 'https://github.com/rmm-01/claude-code-limiter-con-verificador-uninstall.git';
-  const REPO_DIR = 'claude-code-limiter-con-verificador-uninstall';
+  const REPO_URL = 'https://github.com/rmm-01/claude-code-limiter-custom.git';
+  const REPO_DIR = 'claude-code-limiter-custom';
 
   const effectiveServer = serverUrl.trim() || 'TU-SERVIDOR-AQUÍ';
   const cloneCmd = `git clone ${REPO_URL}`;

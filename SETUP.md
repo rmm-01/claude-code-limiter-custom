@@ -11,8 +11,8 @@
 ## Paso 1 — Clonar el repositorio (en el servidor)
 
 ```bash
-git clone https://github.com/rmm-01/claude-code-limiter-con-verificador-uninstall.git
-cd claude-code-limiter-con-verificador-uninstall
+git clone https://github.com/rmm-01/claude-code-limiter-custom.git
+cd claude-code-limiter-custom
 ```
 
 ---
@@ -97,8 +97,8 @@ En la máquina del usuario, clonar el repo y correr el installer:
 
 ```bash
 # En la máquina del usuario
-git clone https://github.com/rmm-01/claude-code-limiter-con-verificador-uninstall.git
-cd claude-code-limiter-con-verificador-uninstall/packages/cli
+git clone https://github.com/rmm-01/claude-code-limiter-custom.git
+cd claude-code-limiter-custom/packages/cli
 npm install
 ```
 

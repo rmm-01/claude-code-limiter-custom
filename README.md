@@ -1,91 +1,164 @@
-<p align="center">
-  <h1 align="center">claude-code-limiter</h1>
-  <p align="center">
-    Comparte una sola suscripción de Claude Code entre tu equipo — con cuotas por usuario, presupuesto de créditos y kill switch.
-  </p>
-</p>
+<div align="center">
 
-<p align="center">
-  <a href="https://github.com/rmm-01/claude-code-limiter-con-verificador-uninstall"><img src="https://img.shields.io/badge/repo-rmm--01-blue" alt="repo"></a>
-  <a href="https://github.com/howincodes/claude-code-limiter/blob/main/LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="MIT License"></a>
-</p>
+# claude-code-limiter-custom
 
-<p align="center">
-  <b>Una suscripción. Varios usuarios. Uso justo para todos.</b>
-</p>
+**Comparte una sola suscripción de Claude Code entre tu equipo sin quedarte sin cuota.**
 
-> **Fork**
-> Este repositorio es un fork de [howincodes/claude-code-limiter](https://github.com/howincodes/claude-code-limiter) con los siguientes cambios principales sobre el upstream:
->
-> 1. **Verificador de desinstalación** — el cliente no puede desinstalar el limiter sin que el admin haya habilitado el toggle `Allow self-uninstall` en el dashboard. La autorización se valida contra el servidor antes de borrar archivos.
-> 2. **Bypass por cuenta personal** — si el usuario cambia su sesión de Claude Code a otra cuenta de Anthropic distinta a la registrada durante el setup, el hook pasa de largo (no cuenta ni bloquea). Los límites solo aplican a la cuenta con la que se registró el equipo.
-> 3. **Soporte para Fable 5** — modelo incluido en el conteo con peso de créditos configurable (15 por defecto) y color teal en ambos dashboards.
-> 4. **Tracking por versión de modelo** — el uso se registra por versión específica (ej. `opus-4-6`, `fable-5`) mientras los límites se aplican a nivel de familia (opus, sonnet, etc.).
-> 5. **Control de Agent View / Remote Control** — toggle por usuario en el dashboard (OFF por defecto). El admin habilita Agent View y Remote Control por usuario; el hook sincroniza el estado a `managed-settings.json` y su backup.
-> 6. **Detección de tampering** — el servidor compara hashes SHA-256 de `managed-settings.json` para detectar manipulación. Se muestra un banner de alerta en ambos dashboards.
-> 7. **Límites por effort level** — controla el nivel máximo de razonamiento (low/medium/high/xhigh/max) por usuario. Multiplicadores de effort configurables que multiplican el costo base de créditos.
-> 8. **Control de Workflows / Subagentes** — toggle por usuario para habilitar/deshabilitar workflows masivos y subagentes. Bloquea tanto la herramienta `Workflow` como `Agent` en PreToolUse.
-> 9. **Tracking de tokens reales** — lee `input_tokens` y `output_tokens` del transcript JSONL de Claude Code y los registra en el servidor. Permite poner límites por tokens consumidos.
-> 10. **Hook de repo para Claude Code web** — script stateless en `.claude/hooks/` que funciona en sesiones cloud (claude.ai/code). Comando `gen-repo-hook` para generar la configuración automáticamente.
->
-> Además incluye varios fixes específicos para Windows (ACLs, watchdog, reinstalación sobre instalación previa). Ver `git log` para detalles.
+Cuotas por usuario, presupuesto de créditos o dólares, límites de effort y tokens, dashboard en tiempo real y kill switch remoto.
 
-> **Beta temprana** — Proyecto en desarrollo activo. Las cosas pueden romperse, las APIs pueden cambiar. Si encuentras un problema, [abre un issue](https://github.com/rmm-01/claude-code-limiter-con-verificador-uninstall/issues).
+[![Repo](https://img.shields.io/badge/repo-rmm--01-2F80ED?style=flat-square&logo=github&logoColor=white)](https://github.com/rmm-01/claude-code-limiter-custom)
+[![License](https://img.shields.io/badge/license-MIT-22C55E?style=flat-square)](LICENSE)
+[![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A518-339933?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org)
+[![React](https://img.shields.io/badge/React%2019%20%2B%20Vite-61DAFB?style=flat-square&logo=react&logoColor=black)](packages/dashboard)
+[![Fork](https://img.shields.io/badge/fork-howincodes%2Fclaude--code--limiter-374151?style=flat-square)](https://github.com/howincodes/claude-code-limiter)
+
+Fork de [howincodes/claude-code-limiter](https://github.com/howincodes/claude-code-limiter) con verificador de desinstalación, controles avanzados y cobertura para Claude Code web.
+
+</div>
+
+![Recorrido por el dashboard: login, resumen, detalle de usuario, analíticas y configuración](docs/demo.gif)
+
+_Recorrido real del dashboard React con datos ficticios: login, resumen, detalle de usuario, analíticas y configuración._
 
 ---
 
-## :fire: El problema
+## El problema
 
-Estás pagando **$100/mes** por Claude Code Max. Tres desarrolladores comparten la cuenta. Quizá también un becario.
+Estás pagando Claude Code Max para todo el equipo. Alguien descubre Opus y consume la cuota completa en una hora; la suscripción entera queda limitada y el resto no puede trabajar. Claude Code no trae cuotas por usuario, presupuesto compartido ni visibilidad de quién consume qué.
 
-Entonces alguien descubre Opus y manda 50 prompts en una hora. La suscripción entera queda rate-limited hasta el otro día. El resto no puede usar nada.
+## La solución
 
-Claude Code **no tiene controles de uso integrados**. No hay límites por usuario, ni cuotas, ni visibilidad de quién consume qué. Estás a ciegas y pagas la cuenta.
+`claude-code-limiter-custom` instala un hook a nivel de sistema en cada máquina y consulta los límites en cada prompt contra un servidor que tú hosteas:
 
-## :bulb: La solución
+- **Cuotas por persona** — límites diarios, semanales, mensuales o de 24 h móviles.
+- **Presupuesto compartido** — créditos o dólares estimados por tokens reales.
+- **Control granular** — modelos permitidos, effort máximo, workflows/subagentes y tokens.
+- **Dashboard en vivo** — uso por usuario, detalle individual, analíticas y feed por WebSocket.
+- **Kill switch remoto** — revoca acceso al instante y fuerza logout en la máquina del usuario.
 
-**claude-code-limiter** agrega una capa completa de control sobre suscripciones compartidas de Claude Code:
-
-- **Cuotas por usuario** — cada persona tiene su propio límite diario/semanal/mensual
-- **Presupuesto de créditos** — un único presupuesto entre todos los modelos; el usuario decide cómo gastarlo
-- **Dashboard en tiempo real** — ver quién está usando qué, en vivo
-- **Kill switch** — revocar acceso al instante y forzar logout remoto
-
-Funciona instalando un hook a nivel de sistema en cada máquina. El hook consulta los límites en cada prompt contra un servidor que hosteas. El usuario no puede bypasearlo sin la contraseña de admin/root de la máquina.
-
-```
-┌───────────────────────────────────────────────────────┐
-│              Tu servidor (Docker / Cloud)             │
-│  ┌────────-─┐  ┌──────────┐  ┌─────────────────────┐  │
-│  │ REST API │  │  SQLite  │  │   Dashboard Web     │  │
-│  └────┬─────┘  └────┬─────┘  └──────────┬──────────┘  │
-│       └─────────────┴───────────────────┘             │
-└────────────┬─────────────┬──────────────┬─────────────┘
-             │             │              │
-        ┌────┘       ┌─────┘       ┌──────┘
-        ▼            ▼             ▼
-   ┌──────────┐ ┌─────────┐ ┌────────────┐
-   │ MacBook  │ │ Laptop  │ │  Tu        │
-   │ Dev A    │ │ Dev B   │ │  navegador │
-   │          │ │         │ │ (Dashboard)│
-   │ hook.js  │ │ hook.js │ └────────────┘
-   │    ↕     │ │    ↕    │
-   │  caché   │ │  caché  │
-   │  local   │ │  local  │
-   └──────────┘ └─────────┘ 
-```
-
-Los hooks consultan la caché local primero (latencia cero), sincronizan con el servidor en segundo plano, y **fail-closed** si falta algo. Borrar archivos locales no resetea contadores — el servidor es la única fuente de verdad.
+El hook consulta primero la caché local (latencia cero), sincroniza en segundo plano y **falla cerrado** si falta configuración. El servidor es la única fuente de verdad: borrar archivos locales no reinicia contadores.
 
 ---
 
-## :rocket: Inicio rápido
+## Qué agrega este fork
+
+| Área | Mejoras sobre el upstream |
+|---|---|
+| **Control de acceso** | Verificador de desinstalación (solo el admin habilita `Allow self-uninstall`); bypass si el usuario cambia a una cuenta personal de Anthropic; toggle por usuario de Agent View / Remote Control; modelos permitidos por checklist (`availableModels`); anti-falsificación de modelo comparando el modelo declarado con el del transcript; límites de Workflows/Subagentes (`Workflow` y `Agent` en `PreToolUse`). |
+| **Límites y costos** | Límites por effort level (`low`/`medium`/`high`/`xhigh`/`max`) con multiplicadores configurables; tope de effort escrito como `maxEffortLevel`; tracking de tokens reales de entrada/salida; modo dólares con precios configurables por millón de tokens; presupuesto común para todo el equipo; soporte para Fable 5 y tracking por versión específica de modelo. |
+| **Observabilidad** | Detección de tampering por hash SHA-256 de `managed-settings.json` con alerta en dashboard; registro de discrepancias (`model_mismatch`) y excesos de effort (`effort_exceeded`); consumo por día y usuario; comando de actualización por usuario con vencimiento de 30 minutos y un solo uso; dashboard React 19 con analíticas y bandeja de créditos API. |
+| **Cobertura y plataforma** | Hook de repo stateless para Claude Code web (`gen-repo-hook`) que funciona en sesiones cloud; correcciones específicas para Windows (ACLs, watchdog, reinstalación sobre instalaciones previas). |
+
+> **Beta temprana:** proyecto en desarrollo activo. Las APIs y el comportamiento pueden cambiar; si encuentras un problema, [abre un issue](https://github.com/rmm-01/claude-code-limiter-custom/issues).
+
+---
+
+## Límites disponibles
+
+| Tipo | Ejemplo | Qué hace |
+|---|---|---|
+| **Cap por modelo** | `opus: 5/día`, `sonnet: 20/día` | Tope duro por modelo y ventana de tiempo |
+| **Presupuesto de créditos** | `100 créditos/día` | Un solo presupuesto entre todos los modelos |
+| **Presupuesto en dólares** | `US$10/día` | Costo estimado real: tokens × precio del modelo |
+| **Modelos permitidos** | `opus: bloqueado` | Un modelo desmarcado se bloquea también dentro de Claude Code |
+| **Horario por modelo** | `opus: 9:00–18:00` | Restringe modelos caros al horario laboral |
+| **Effort level** | `max_effort: high` | Impide niveles de razonamiento superiores al permitido |
+| **Subagentes / Workflows** | `subagents: 50/día` | Tope numérico para ejecuciones de subagentes y workflows |
+| **Tokens** | `tokens: 500000/día` | Tope de tokens reales (input + output) |
+
+**Ventanas:** `daily` (medianoche local), `weekly` (reinicio semanal de la suscripción, por defecto lunes 00:00 UTC), `monthly` (día 1) y `sliding_24h` (ventana móvil).
+
+### Pesos de créditos por defecto
+
+| Modelo | Créditos por turno |
+|---|---:|
+| Fable | 15 |
+| Opus | 10 |
+| Sonnet | 3 |
+| Haiku | 1 |
+
+### Multiplicadores de effort
+
+| Nivel | Multiplicador |
+|---|---:|
+| Low | ×0.5 |
+| Medium | ×1 |
+| High | ×2 |
+| XHigh | ×4 |
+| Max | ×6 |
+
+Con 100 créditos/día se pueden hacer 6 turnos Fable, 10 Opus, 33 Sonnet, 100 Haiku o cualquier mezcla. Los pesos y multiplicadores se editan desde **Dashboard → Configuración**.
+
+### Modo créditos o dólares
+
+El consumo se puede medir en **créditos** o en **dólares estimados**; se elige por equipo en Configuración y cada usuario puede tener su propio modo.
+
+- **Créditos:** turnos × peso del modelo × multiplicador de effort.
+- **Dólares:** entrada + salida + lectura/escritura de caché, cada componente con su precio por millón de tokens. El costo queda congelado al contar el turno, así que cambiar precios no reescribe el historial.
+- El modo dólares no se evalúa offline: sin conexión solo se aplican los límites de créditos.
+
+---
+
+## Cómo funciona
+
+```mermaid
+flowchart LR
+    P[Prompt en Claude Code] --> S1[SessionStart: sync]
+    S1 --> C[UserPromptSubmit: /check]
+    C --> L{¿Permitido?}
+    L -->|No| B[Bloquea y muestra uso]
+    L -->|Sí| T[Claude responde]
+    T --> K[Stop: /count]
+    K --> DB[(SQLite<br/>uso y límites)]
+    C -.-> DB
+```
+
+- Se cuentan **turnos** (prompts completados), no cada tool call individual.
+- El hook tiene **cero dependencias npm**: solo módulos built-in de Node.js.
+- **Local-first:** responde al instante desde la caché; sincroniza con el servidor en segundo plano.
+- **Fail-closed:** si se borran los archivos del limiter, el acceso queda denegado, no abierto.
+
+### Orden de evaluación
+
+```
+1. ¿Usuario killed o paused?        → bloquea
+2. ¿Modelo dentro de su horario?    → si no, bloquea
+3. ¿Cap por modelo excedido?        → bloquea
+4. ¿Presupuesto excedido?           → bloquea (créditos o dólares)
+5. ¿Effort sobre el máximo?         → bloquea
+6. ¿Subagentes sobre el límite?     → bloquea
+7. ¿Tokens consumidos sobre el tope?→ bloquea
+8. Permite
+```
+
+---
+
+## Seguridad
+
+| Capa | Qué previene |
+|---|---|
+| **Managed settings** | `managed-settings.json` en directorio del sistema no puede sobrescribirse por config de usuario o proyecto |
+| **`allowManagedHooksOnly`** | Impide que los usuarios definan hooks propios para saltarse el limiter |
+| **Permisos del sistema** | Hook, config y archivos del servidor son root-owned; los usuarios pueden leer pero no modificar |
+| **Watchdog** | Corre cada 5 min, verifica integridad SHA-256 y restaura archivos desde un backup root-only |
+| **Tracking server-side** | Borrar el uso local no reinicia contadores: el servidor manda |
+| **Kill switch** | Bloqueo remoto instantáneo y logout forzado |
+| **Tokens por usuario** | Token único guardado en archivo root-only; evita suplantación |
+| **Fail-closed** | Config faltante significa denegado; el watchdog restaura en menos de 5 min |
+| **Modelo y effort verificados** | `availableModels` y `maxEffortLevel` los aplica Claude Code; además el servidor compara modelo declarado vs. real y registra discrepancias |
+
+En **Windows** los permisos `icacls` son parciales: las capas activas son managed-settings, `allowManagedHooksOnly`, watchdog programado como SYSTEM, tracking server-side, kill switch y fail-closed.
+
+---
+
+## Inicio rápido
+
+Requisitos: **Node.js 18+** (recomendado 20/22 LTS), **Docker** opcional y **Claude Code** instalado en cada máquina de usuario.
 
 ### 1. Desplegar el servidor
 
-El servidor debe ser alcanzable desde cada máquina de usuario. Desplegalo en cualquier lugar con URL pública o IP de red local.
+**Docker en VPS:**
 
-**Opción A: Docker en VPS**
 ```bash
 docker build -t claude-limiter-local packages/server
 docker run -d \
@@ -96,32 +169,40 @@ docker run -d \
   claude-limiter-local
 ```
 
-**Opción B: Docker Compose con HTTPS automático**
+**Docker Compose con HTTPS automático (Caddy):**
+
 ```bash
 cd packages/server
 DOMAIN=limiter.tudominio.com ADMIN_PASSWORD=secret docker compose up -d
 ```
-Caddy maneja los certificados SSL automáticamente.
 
-**Opción C: Red local / oficina**
+**Red local / oficina:**
+
 ```bash
 cd packages/server
 npm install
 ADMIN_PASSWORD=secret node bin/server.js
-# Servidor accesible en http://192.168.x.x:3000 — alcanzable desde toda la red
+# http://192.168.x.x:3000
 ```
 
-> **Importante:** cada máquina de usuario debe poder conectarse al servidor. `localhost` solo sirve en la misma máquina. Usa una URL pública, IP de VPS, o IP de red local.
+> Cada máquina de usuario debe poder alcanzar el servidor. `localhost` solo sirve en la misma máquina.
 
-### 2. Agregar usuarios en el dashboard
+### 2. Crear usuarios en el dashboard
 
-Abrí la URL del servidor (ej. `https://limiter.tudominio.com/dashboard`) y entrá con tu contraseña de admin.
+Abre `https://tu-servidor/dashboard`, inicia sesión con tu `ADMIN_PASSWORD` y pulsa **Agregar Usuario** para definir nombre, límites y presupuesto. Copia el código de instalación generado (`CLM-…`).
 
-Click en **Add User** → nombre, límites, presupuesto de créditos → copiá el código de instalación.
+El dashboard React también se puede compilar y ejecutar por separado:
+
+```bash
+cd packages/dashboard
+npm install
+npm run dev   # o npm run build
+```
 
 ### 3. Instalar en cada máquina
 
 **Linux / macOS:**
+
 ```bash
 sudo node packages/cli/src/installer.js setup \
   --code CLM-alice-a8f3e2 \
@@ -129,571 +210,163 @@ sudo node packages/cli/src/installer.js setup \
 ```
 
 **Windows (PowerShell como Administrador):**
+
 ```powershell
 node packages\cli\src\installer.js setup `
   --code CLM-alice-a8f3e2 `
   --server https://limiter.tudominio.com
 ```
 
-Reiniciar Claude Code. Listo. El usuario queda limitado.
+Reinicia Claude Code. El usuario queda limitado.
+
+> El installer limpia automáticamente instalaciones previas (cierra Claude Code, borra el watchdog viejo y recupera ACLs rotas), por lo que se puede reinstalar sobre una instalación parcial fallida.
+
+Guías extendidas: [README-INSTALACION.md](README-INSTALACION.md) · [SETUP.md](SETUP.md)
 
 ---
 
-## :no_entry: Qué ve el usuario al ser bloqueado
+## Dashboard
 
-Cuando un usuario alcanza su límite, el próximo prompt se bloquea con un mensaje claro:
+El dashboard moderno está en `packages/dashboard` y usa **React 19 + TypeScript + Vite + Tailwind CSS + WebSocket**:
 
-```
-Daily sonnet limit reached for Alice.
-Used 20/20 prompts today.
+- **Resumen** — usuarios, estado, uso por modelo, presupuesto de créditos, sparkline de 7 días y feed en vivo.
+- **Detalle de usuario** — gauge de créditos, barras por modelo, tendencias, versiones de modelo, infracciones, límites y acciones de admin.
+- **Analíticas** — distribución de modelos, horas pico, usuarios activos por día, bloqueos por usuario, tokens por día y exportación CSV.
+- **Configuración** — pesos de créditos, multiplicadores de effort, modo de límites, precios por modelo, presupuesto de dólares del equipo y reinicio semanal.
 
-All usage today:
-  fable:   0/2   (2 left)
-  haiku:  12/40  (28 left)
-  opus:    5/5   (0 left)
-  sonnet: 20/20  (0 left)
+Acciones de administración: pausar/reanudar, kill switch, push de configuración en vivo, `Allow self-uninstall`, Agent View / Remote Control, permitir workflows, effort máximo y generación de códigos/comandos de actualización.
 
-Credit balance: 0/100
+---
 
-Options:
-  Switch to another model (if quota remains)
-  Try again later
-```
+## Stack y estructura
 
-Cuando el admin revoca acceso remotamente:
+| Capa | Tecnología |
+|---|---|
+| Cliente | Node.js CLI + hook sin dependencias npm |
+| Servidor | Express + better-sqlite3 + WebSocket (`ws`) + JWT |
+| Dashboard | React 19 + TypeScript + Vite + Tailwind CSS |
+| Datos | SQLite (archivo único, cero configuración) |
+| Integración | Claude Code hooks (`SessionStart`, `UserPromptSubmit`, `PreToolUse`, `Stop`) |
 
-```
-Your Claude Code access has been revoked by the admin.
-Contact your admin to restore access.
-```
-
-Cuando se intenta usar un modelo fuera de su ventana horaria:
-
-```
-Opus is only available 9:00 AM - 6:00 PM (America/New_York).
-Current time: 8:15 PM. Try sonnet or haiku instead.
+```text
+claude-code-limiter-custom/
+├── package.json                 workspace raíz (monorepo)
+├── packages/
+│   ├── cli/                     cliente CLI + hook standalone
+│   │   ├── bin/cli.js
+│   │   └── src/
+│   │       ├── hook.js          rate limiter (sin dependencias npm)
+│   │       ├── repo-hook.js     hook stateless para Claude Code web
+│   │       ├── gen-repo-hook.js generador de hooks de repo
+│   │       └── installer.js     setup, uninstall, sync, status
+│   ├── server/                  servidor admin (REST + WebSocket)
+│   │   ├── bin/server.js
+│   │   ├── Dockerfile
+│   │   ├── docker-compose.yml
+│   │   └── src/server/
+│   │       ├── index.js         Express app
+│   │       ├── db.js            esquema SQLite + migraciones
+│   │       ├── ws.js            eventos en vivo
+│   │       ├── routes/          hook-api.js, admin-api.js, install-routes.js
+│   │       └── services/        limiter, usage, auth, pricing, apiCredits
+│   ├── dashboard/               UI React + TypeScript + Vite
+│   └── ...
+├── tests/                       pruebas de cuenta y uso
+└── docs/                        demo.gif y documentación visual
 ```
 
 ---
 
-## :sparkles: Funcionalidades
+## CLI y configuración
 
-### Tipos de límite
-
-| Tipo | Ejemplo | Descripción |
-|------|---------|-------------|
-| **Cap por modelo** | `opus: 5/día, sonnet: 20/día` | Tope duro por modelo y ventana de tiempo |
-| **Presupuesto de créditos** | `100 créditos/día` | Un único presupuesto entre todos los modelos — opus cuesta 10, sonnet 3, haiku 1 |
-| **Presupuesto en dólares** | `US$10/día` | Costo estimado real de cada turno (tokens × precio del modelo). Alternativa a los créditos, ver [Modo de límites](#modo-de-límites-créditos-o-dólares) |
-| **Modelos permitidos** | `opus: bloqueado` | Checklist por usuario; un modelo desmarcado se bloquea (también dentro de Claude Code con `availableModels`) |
-| **Horario por modelo** | `opus: 9am–6pm` | Restringir modelos caros al horario laboral |
-| **Effort level** | `max_effort: high` | Bloquea niveles de razonamiento superiores al permitido |
-| **Subagentes / Workflows** | `subagents: 50/día` | Tope de ejecuciones de subagentes y workflows |
-| **Tokens** | `tokens: 500000/día` | Tope de tokens reales (input + output) consumidos |
-
-### Tipos de ventana
-
-| Ventana | Comportamiento |
-|---------|----------------|
-| `daily` | Resetea a medianoche local |
-| `weekly` | Resetea cuando reinicia la semana de la suscripción de Claude (Configuración → Reinicio Semanal; default lunes 00:00 UTC) |
-| `monthly` | Resetea el 1 del mes |
-| `sliding_24h` | Ventana rodante de 24h — sin trucos a medianoche |
-
-### Pesos de créditos (configurables)
-
-| Modelo | Costo por defecto |
-|--------|-------------------|
-| Fable | 15 créditos |
-| Opus | 10 créditos |
-| Sonnet | 3 créditos |
-| Haiku | 1 crédito |
-
-Con un presupuesto de **100 créditos/día**, un usuario puede hacer: **6 Fable**, **o 10 Opus**, **o 33 Sonnet**, **o 100 Haiku**, o cualquier mezcla.
-
-### Multiplicadores de effort (configurables)
-
-El costo base de créditos se multiplica según el nivel de razonamiento:
-
-| Nivel | Multiplicador | Opus (10cr base) |
-|-------|---------------|------------------|
-| Low | ×0.5 | 5 créditos |
-| Medium | ×1 | 10 créditos |
-| High | ×2 | 20 créditos |
-| XHigh | ×4 | 40 créditos |
-| Max | ×6 | 60 créditos |
-
-Configurables en **Dashboard → Settings → Multiplicadores de Effort**.
-
-### Modo de límites: créditos o dólares
-
-El límite de consumo puede medirse de dos formas, **en paralelo**. Se elige por equipo en **Dashboard → Configuración → Modo de Límites** y cada usuario puede usar otro modo desde **Editar Límites** (si no elige, hereda el del equipo). Los límites del modo que no está activo se conservan pero no se aplican. Los equipos existentes arrancan en **créditos**, así que actualizar no cambia los límites de nadie.
-
-| | Créditos | Dólares |
-|---|---|---|
-| Qué mide | Turnos × peso del modelo × multiplicador de effort | Costo estimado real: tokens usados × precio del modelo |
-| Unidad | Créditos (unidad interna) | US$ (equivalente a precios de API, no lo que se cobra por la suscripción) |
-| Effort | Multiplicador configurable | No hace falta: un effort alto ya gasta más tokens de salida |
-
-**Cómo se calcula un turno en dólares:** entrada + salida + lectura de caché + escritura de caché, cada una con su precio por millón de tokens. La escritura de caché se envía por separado desde el hook; los subagentes se valoran con el precio de su propio modelo. El costo queda **congelado** al contar el turno, así que cambiar precios no reescribe el historial (los turnos que no tenían precio sí se valoran al cargarlo).
-
-**Precios (USD por millón de tokens).** Un equipo sin precios recibe una vez la tabla sugerida, que usa las versiones más recientes de la [página de precios de Anthropic](https://platform.claude.com/docs/en/about-claude/pricing). Es editable en Configuración y tiene un botón «Restaurar sugeridos»:
-
-| Modelo | Entrada | Salida | Caché (lectura) | Caché (escritura) |
-|--------|---------|--------|-----------------|-------------------|
-| Fable 5.1 | 10 | 50 | 0.25 | 12.5 |
-| Opus 5.5 | 4 | 20 | 0.20 | 5 |
-| Sonnet 5.5 | 2 | 10 | 0.10 | 2.5 |
-| Haiku 5.5 (prompts ≤ 100k) | 0.10 | 0.50 | 0.01 | 0.125 |
-
-Se valora por familia de modelo; las versiones anteriores cuestan más (p. ej. Opus 5 es 5/25, Sonnet 4.6 es 3/15), así que ajusta la tabla si las usan. Un modelo sin precio no cuenta como gratis: se estima con el precio más alto configurado.
-
-**Presupuesto para todo el equipo.** En modo dólares, Configuración permite fijar el mismo presupuesto y ventana a todos los usuarios de una vez (reemplaza el presupuesto en dólares de cada uno y conserva sus demás reglas; `-1` lo quita). Después se ajusta por persona en Editar Límites.
-
-**Defensas:** los conteos de tokens que reporta el hook se validan en el servidor (los negativos o inválidos se descartan), el costo nunca baja de cero y la escritura de caché no puede superar la entrada.
-
-> El modo dólares sin conexión no se aplica: el hook solo evalúa localmente los límites de créditos.
-
-### Controles de admin
-
-- :bar_chart: **Dashboard en tiempo real** — barras de uso en vivo, desglose por usuario, feed de eventos por WebSocket
-- :zap: **Kill switch** — revoca acceso al instante + fuerza `claude auth logout` en la máquina del usuario
-- :pause_button: **Pausar / reanudar** — suspender temporalmente sin revocar
-- :gear: **Push de configuración en vivo** — cambia límites en el servidor; los usuarios los reciben en el próximo prompt (sin reinstalar)
-- :shield: **Verificador de desinstalación** (fork) — el usuario no puede desinstalar el limiter sin que el admin habilite el toggle en User Detail
-- :bust_in_silhouette: **Bypass por cuenta personal** (fork) — si el usuario cambia a otra cuenta de Anthropic distinta a la registrada, los límites no aplican
-- :robot: **Control de Agent View / Remote Control** (fork) — toggle por usuario, OFF por defecto. Sincroniza a `managed-settings.json` + backup
-- :mag: **Tracking por versión** (fork) — registra la versión específica de modelo usada (ej. `opus-4-6`, `fable-5`), visible en el detalle del usuario
-- :warning: **Detección de tampering** (fork) — alerta en dashboard cuando el hash de `managed-settings.json` no coincide con el esperado
-- :brain: **Límites por effort level** (fork) — cap por usuario del nivel de razonamiento (low/medium/high/xhigh/max) + multiplicadores de créditos configurables
-- :octopus: **Control de Workflows / Subagentes** (fork) — toggle por usuario para habilitar/deshabilitar workflows masivos y subagentes + límite numérico configurable
-- :straight_ruler: **Tracking de tokens reales** (fork) — lee `input_tokens` y `output_tokens` del transcript de Claude y los registra. Permite poner topes por tokens consumidos
-- :ballot_box_with_check: **Modelos permitidos por usuario** (fork) — checklist en la tarjeta del usuario y en su perfil. Se guarda como un tope `per_model` de valor 0 y se escribe como `availableModels` en `managed-settings.json` (lo aplica el watchdog), de modo que Claude Code rechaza `/model`, `--model` y `ANTHROPIC_MODEL` con un modelo no permitido
-- :detective: **Anti-falsificación de modelo** (fork) — el hook compara el modelo declarado (settings, variables de entorno) con el que realmente respondió según el transcript. Si el último turno corrió un modelo bloqueado, el siguiente prompt se bloquea; y cada discrepancia queda registrada (`model_mismatch`) en el feed en vivo y en la tarjeta «Infracciones Detectadas» del usuario
-- :arrow_up_small: **Tope de effort aplicado por Claude Code** (fork) — el tope por usuario se escribe como `maxEffortLevel` en `managed-settings.json`. `UserPromptSubmit` no recibe el effort, así que además se registra `effort_exceeded` cuando un turno termina por encima del tope. `ultracode` corre en `xhigh`: queda permitido solo con un tope `xhigh` o `max` (las tarjetas muestran su estado)
-- :link: **Comando de actualización por usuario** (fork) — botón «Actualizar» en cada tarjeta y en el perfil: genera el comando del updater con vencimiento de 30 minutos, un solo uso, cuenta regresiva y renovación. No lleva el `auth_token` del usuario
-- :calendar: **Consumo por día** (fork) — Analíticas muestra una tabla usuario × día con los tokens (y el costo en US$) de los últimos 7 días
-- :globe_with_meridians: **Cobertura Claude Code web** (fork) — hook de repo stateless que funciona en sesiones cloud (claude.ai/code) + comando `gen-repo-hook`
-
----
-
-## :gear: Cómo funciona
-
-Cada prompt de Claude Code pasa por cuatro eventos de hook:
-
-```
-Usuario escribe un prompt
-        │
-        ▼
-┌─ SessionStart ───────────────────────────────────┐
-│  Captura modelo activo (fable/opus/sonnet/haiku)  │
-│  Sincroniza config + límites desde servidor      │
-└──────────────────────────────────────────────────┘
-        │
-        ▼
-┌─ UserPromptSubmit (LA COMPUERTA) ────────────────┐
-│  Llama al servidor /check → ¿Permitido?          │
-│  El servidor evalúa: status → horario →          │
-│    modelo → créditos → effort → subagents →      │
-│    tokens                                        │
-│  Si rechaza → bloquea con resumen de uso         │
-│  Si servidor caído → cae a caché local           │
-└──────────────────────────────────────────────────┘
-        │ (permitido)
-        ▼
-   Claude hace su trabajo
-   (las tool calls pasan por PreToolUse para
-    kill/pause + bloqueo de Workflow/Agent +
-    enforcement de effort level)
-        │
-        ▼
-┌─ Stop ──────────────────────────────────────────┐
-│  Incrementa contador de uso (local + servidor)  │
-│  Registra tokens reales (input + output)        │
-│  Una cuenta por turno completado                │
-└─────────────────────────────────────────────────┘
-```
-
-**Decisiones de diseño clave:**
-- Se cuentan **turnos** (prompts del usuario), no tool calls individuales
-- El hook tiene **cero dependencias de npm** — solo módulos built-in de Node.js
-- Local-first: las consultas son instantáneas, la sincronización con servidor es en segundo plano
-- **Fail-closed**: si se borran todos los archivos del limiter, el acceso queda denegado (no abierto)
-
----
-
-## :lock: Seguridad
-
-9 capas de protección. La única forma de bypasear esto es con la contraseña root/admin de la máquina — y si alguien la tiene, ya tiene acceso a las credenciales de la suscripción de todos modos.
-
-| # | Capa | Qué previene |
-|---|------|--------------|
-| 1 | **Managed settings** | `managed-settings.json` en directorio del sistema — no puede ser sobrescrito por config de usuario o proyecto |
-| 2 | **allowManagedHooksOnly** | Los usuarios no pueden definir sus propios hooks para bypasear el limiter |
-| 3 | **Permisos de archivo del SO** | Hook, config y archivos del servidor son root-owned — usuarios pueden leer pero no modificar |
-| 4 | **Daemon watchdog** | Corre cada 5 min, verifica integridad SHA-256, restaura archivos manipulados desde un backup root-only |
-| 5 | **Tracking server-side** | Borrar los archivos de uso locales no resetea contadores — el servidor es la fuente de verdad |
-| 6 | **Kill switch** | Bloqueo remoto instantáneo + fuerza `claude auth logout` |
-| 7 | **Tokens por usuario** | Cada usuario tiene un token único guardado en archivo root-only — previene suplantación |
-| 8 | **Fail-closed** | Config faltante = denegado, no permitido. El watchdog restaura archivos en menos de 5 min |
-| 9 | **Modelo y effort verificados** | `availableModels` y `maxEffortLevel` en managed settings los aplica Claude Code mismo; además el servidor compara el modelo declarado con el real del transcript y registra las discrepancias |
-
-### Ubicación de archivos
-
-```
-macOS:   /Library/Application Support/ClaudeCode/
-Linux:   /etc/claude-code/
-Windows: C:\Program Files\ClaudeCode\
-
-<base>/
-├── managed-settings.json       ← hooks + allowManagedHooksOnly
-├── .backup/                    ← root-only, fuente de restauración del watchdog
-│   ├── managed-settings.json
-│   ├── hook.js
-│   ├── config.json
-│   └── checksums.json          ← hashes SHA-256 de todos los archivos protegidos
-└── limiter/
-    ├── hook.js                 ← el rate limiter (cero deps de npm)
-    ├── config.json             ← límites cacheados + pesos de créditos
-    ├── server.json             ← URL del servidor + token de auth
-    ├── cache.json              ← última respuesta del servidor (fallback offline)
-    ├── session-model.txt       ← modelo actual
-    └── usage/
-        └── YYYY-MM-DD.json    ← contadores locales
-```
-
-> **Nota Windows:** los permisos en Windows son parciales (`icacls` no es tan estricto como `chmod` root). Las capas activas en Windows son: managed-settings + allowManagedHooksOnly + watchdog (tarea programada como SYSTEM cada 5 min) + tracking server-side + kill switch + fail-closed.
-
----
-
-## :whale: Self-hosting
-
-### Docker (recomendado)
+### Comandos útiles
 
 ```bash
-docker build -t claude-limiter-local packages/server
-docker run -d \
-  --name claude-limiter \
-  -p 3000:3000 \
-  -v claude-limiter-data:/data \
-  -e ADMIN_PASSWORD=tu-password-seguro \
-  claude-limiter-local
+# Ver estado y uso actual
+node packages/cli/src/installer.js status
+
+# Sincronizar límites con el servidor
+sudo node packages/cli/src/installer.js sync
+
+# Desinstalar (requiere autorización del admin en el dashboard)
+sudo node packages/cli/src/installer.js uninstall
+
+# Generar hook para Claude Code web en un repositorio
+npx @howincodes/claude-code-limiter gen-repo-hook --server <URL> --token <TOKEN>
 ```
 
-### Docker Compose con HTTPS
+La desinstalación consulta primero `/api/v1/uninstall-check`: si el admin no habilitó `allow_self_uninstall`, responde `403` y falla cerrada si falta `server.json`.
 
-```yaml
-# docker-compose.yml
-version: "3.8"
-services:
-  limiter:
-    image: claude-limiter-local
-    environment:
-      - ADMIN_PASSWORD=tu-password-seguro
-    volumes:
-      - limiter-data:/data
+### Variables de entorno del servidor
 
-  caddy:
-    image: caddy:2-alpine
-    ports:
-      - "80:80"
-      - "443:443"
-    volumes:
-      - ./Caddyfile:/etc/caddy/Caddyfile
-      - caddy-data:/data
-    depends_on:
-      - limiter
+| Variable | Requerida | Default | Descripción |
+|---|---|---|---|
+| `ADMIN_PASSWORD` | Sí (primer arranque) | — | Contraseña del dashboard |
+| `PORT` | No | `3000` | Puerto HTTP |
+| `JWT_SECRET` | No | auto-generado | Secreto para sesiones persistentes del admin |
+| `DATA_DIR` | No | `./data` (o `/data` en Docker) | Ruta de `limiter.db` |
 
-volumes:
-  limiter-data:
-  caddy-data:
-```
+### Reglas de límite en JSON
 
-```
-# Caddyfile
-limiter.tudominio.com {
-    reverse_proxy limiter:3000
-}
-```
-
-### Modo LAN (sin dominio)
-
-Corre Docker en cualquier máquina de tu red local. Apunta a los usuarios a `http://192.168.1.x:3000`. No hace falta HTTPS para redes internas. El timeout de 3 segundos del hook maneja gracefully cortes de Wi-Fi cayendo a caché local.
-
----
-
-## :wrench: Configuración
-
-### Reglas de límite
-
-Los límites se configuran por usuario vía dashboard. Las reglas se apilan — la más restrictiva gana.
-
-**Cap por modelo:**
 ```json
 { "type": "per_model", "model": "opus", "window": "sliding_24h", "value": 5 }
-```
-
-**Presupuesto de créditos:**
-```json
 { "type": "credits", "window": "daily", "value": 100 }
-```
-
-**Restricción horaria:**
-```json
-{
-  "type": "time_of_day",
-  "model": "opus",
-  "schedule_start": "09:00",
-  "schedule_end": "18:00",
-  "schedule_tz": "America/New_York"
-}
-```
-
-**Límite de subagentes/workflows:**
-```json
+{ "type": "dollars", "window": "daily", "value": 10 }
+{ "type": "time_of_day", "model": "opus", "schedule_start": "09:00", "schedule_end": "18:00", "schedule_tz": "America/Lima" }
 { "type": "subagents", "window": "daily", "value": 50 }
-```
-
-**Límite de tokens:**
-```json
 { "type": "tokens", "window": "daily", "value": 500000 }
 ```
 
-**Presupuesto en dólares** (solo se aplica con el modo dólares; `-1` = ilimitado, `0` = bloqueado):
-```json
-{ "type": "dollars", "window": "daily", "value": 10 }
-```
+---
 
-**Modelo bloqueado** (lo que genera la casilla desmarcada del checklist):
-```json
-{ "type": "per_model", "model": "opus", "window": "daily", "value": 0 }
-```
+## Preguntas frecuentes
 
-### Pesos de créditos
+<details>
+<summary><b>¿Se puede bypasear el limiter?</b></summary>
 
-Configurados por equipo en el servidor. Default:
+No sin la contraseña root/admin de la máquina. El hook corre desde un directorio protegido, `allowManagedHooksOnly` impide hooks propios y el watchdog restaura cambios cada 5 minutos. Si borran todo, el hook falla cerrado.
+</details>
 
-```json
-{ "fable": 15, "opus": 10, "sonnet": 3, "haiku": 1 }
-```
+<details>
+<summary><b>¿Qué pasa si el servidor se cae?</b></summary>
 
-### Multiplicadores de effort
+El hook usa la caché local de límites y uso, y sigue aplicando cuotas. Al volver el servidor todo se sincroniza. Sin caché previa (instalación nueva), deniega el acceso.
+</details>
 
-```json
-{ "low": 0.5, "medium": 1, "high": 2, "xhigh": 4, "max": 6 }
-```
+<details>
+<summary><b>¿Cuenta tool calls o prompts?</b></summary>
 
-Cambialos en **Dashboard → Settings** para que coincidan con tus prioridades de uso.
+Cuenta **prompts completados (turnos)**. Un prompt puede disparar muchos tool calls y cuenta como una sola unidad de cuota. Si Claude hace auto-continue, cada continuación dispara `Stop` y cuenta como turno separado.
+</details>
 
-### Orden de evaluación
+<details>
+<summary><b>¿Afecta a Claude.ai o funciona en Claude Code web?</b></summary>
 
-Todas las reglas se evalúan en cada prompt. La primera regla que niega, gana:
+Claude.ai (chat web normal) no se ve afectado. Para sesiones cloud de **Claude Code web** (`claude.ai/code`) se usa `gen-repo-hook`: un hook stateless en `.claude/` del repositorio que se ejecuta en esas sesiones.
+</details>
 
-```
-1. ¿Usuario killed o paused?           → BLOQUEA
-2. ¿Modelo dentro de su horario?       → si no, BLOQUEA
-3. ¿Cap por modelo excedido?           → si sí, BLOQUEA
-4. ¿Presupuesto excedido?              → si sí, BLOQUEA
-                                          (en dólares o en créditos, según el modo del usuario)
-5. ¿Effort level sobre el cap?         → si sí, BLOQUEA
-6. ¿Subagentes sobre el límite?        → si sí, BLOQUEA
-7. ¿Tokens consumidos sobre el tope?   → si sí, BLOQUEA
-8. PERMITE
-```
+<details>
+<summary><b>¿Cómo funciona el bypass por cuenta personal?</b></summary>
+
+Durante el setup se guarda el email de la cuenta autenticada como `allowed_email`. En cada prompt el hook ejecuta `claude auth status` y compara el email activo; si cambió, el uso no se cuenta ni se bloquea. Si el comando falla, se aplican los límites (fail-safe).
+</details>
+
+<details>
+<summary><b>¿Cómo pruebo un modelo o límite en particular?</b></summary>
+
+El dashboard permite fijar límites por usuario y ventana; para pruebas del CLI usa `node packages\cli\src\installer.js status` o `sync` después de cambiar la configuración en el servidor.
+</details>
 
 ---
 
-## :computer: Referencia de CLI
+## Licencia y créditos
 
-### Setup (correr en cada máquina de usuario)
+[MIT](LICENSE) — Basha, 2026 (upstream original). Modificaciones del fork: Ricardo Mendoza, 2026.
 
-**Linux / macOS:**
-```bash
-sudo node packages/cli/src/installer.js setup --code <CÓDIGO> --server <URL>
-```
+Créditos: [@Ageb1234](https://github.com/Ageb1234) (Angello Espinoza) por ayudar a testear.
 
-**Windows (PowerShell Admin):**
-```powershell
-node packages\cli\src\installer.js setup --code <CÓDIGO> --server <URL>
-```
+<div align="center">
 
-Instala el hook, managed settings, watchdog, y registra contra el servidor. Requiere privilegios elevados porque escribe en directorios protegidos del sistema.
+[Fork (este repo)](https://github.com/rmm-01/claude-code-limiter-custom) · [Upstream original](https://github.com/howincodes/claude-code-limiter) · [Issues](https://github.com/rmm-01/claude-code-limiter-custom/issues)
 
-> **Nota fork:** el installer también limpia automáticamente cualquier instalación previa antes de escribir (cierra Claude Code, borra watchdog viejo, recupera ACLs rotas). Esto permite reinstalar sobre una instalación parcial fallida sin pasos manuales.
-
-### Estado
-
-```bash
-node packages/cli/src/installer.js status
-```
-
-```
-╔══════════════════════════════════════════════╗
-║     claude-code-limiter — Status             ║
-╚══════════════════════════════════════════════╝
-
-  User:          Alice
-  Date:          2026-03-24
-  Active model:  sonnet
-  Server:        https://tu-servidor:3000
-
-  ┌────────────┬───────┬───────┬──────────────────────┬──────────┐
-  │ Model      │ Used  │ Limit │ Progress             │ Left     │
-  ├────────────┼───────┼───────┼──────────────────────┼──────────┤
-  │ opus       │   3   │   5   │ ██████████░░░░░░░░   │    2     │
-  │ sonnet     │  12   │  20   │ ██████████░░░░░░░░   │    8     │
-  │ haiku      │   0   │   ∞   │   ∞ ilimitado        │    ∞     │
-  └────────────┴───────┴───────┴──────────────────────┴──────────┘
-
-  Credits: 61/100 restantes
-```
-
-### Forzar sincronización
-
-```bash
-sudo node packages/cli/src/installer.js sync
-```
-
-Trae la configuración y los límites actualizados del servidor de inmediato.
-
-### Desinstalar
-
-```bash
-sudo node packages/cli/src/installer.js uninstall
-```
-
-> **Verificador (fork):** la desinstalación consulta primero al servidor (`/api/v1/uninstall-check`). Si el admin no habilitó `allow_self_uninstall` en el dashboard para ese usuario, la operación falla con HTTP 403. También fail-closed si el `server.json` no existe — un estado de tampering o instalación rota.
-
----
-
-## :question: Preguntas frecuentes
-
-### ¿Puede un usuario bypasear esto?
-
-No sin la contraseña root/admin de la máquina. El hook corre desde un directorio protegido del sistema con archivos root-owned. `allowManagedHooksOnly` impide que los usuarios agreguen sus propios hooks. El watchdog restaura cualquier archivo manipulado cada 5 min. Y si borran todo, el hook fail-cloase (deniega acceso, no abre).
-
-### ¿Qué pasa si un usuario borra los archivos de uso local?
-
-Nada. El uso se trackea server-side. Borrar archivos locales solo hace que el hook caiga a contadores del servidor en la próxima consulta. El watchdog además restaura los archivos de config desde el backup root-only.
-
-### ¿Afecta a Claude.ai (la app web)?
-
-No. Esto solo controla **Claude Code** (la CLI y claude.ai/code). Claude.ai (chat normal en el browser) no se ve afectado.
-
-### ¿Funciona con Claude Code web (claude.ai/code)?
-
-Sí, con el hook de repo. Ejecutá `gen-repo-hook` para generar los archivos necesarios en `.claude/` del repositorio. Los hooks de repo se ejecutan automáticamente en sesiones cloud. Los usuarios también pueden configurar las variables de entorno `CLAUDE_LIMITER_URL` y `CLAUDE_LIMITER_TOKEN` en su entorno cloud.
-
-### ¿Qué pasa con workflows masivos y subagentes?
-
-El admin puede deshabilitar workflows/subagentes por usuario con el toggle en User Detail. También puede poner un límite numérico (ej. 50 subagentes/día). Cuando un usuario intenta ejecutar una herramienta `Workflow` o `Agent` sin permiso, se bloquea en PreToolUse.
-
-### ¿Qué pasa si el servidor se cae?
-
-El hook cae a límites y datos de uso cacheados localmente. Los límites se siguen aplicando. Cuando el servidor vuelve, todo se sincroniza. Si no hay caché (instalación fresca, servidor nunca alcanzado), el hook deniega acceso (fail-closed).
-
-### ¿Cuenta tool calls o prompts?
-
-**Prompts (turnos).** Un solo prompt puede disparar más de 10 tool calls (leer archivos, escribir código, correr comandos). Contamos el turno, no cada tool call. Un prompt = una unidad de cuota, sin importar cuánto trabajo haga Claude.
-
-### ¿Qué pasa con auto-continue? ¿Cuenta como múltiples turnos?
-
-Sí. Si Claude alcanza un límite de output y auto-continúa, cada continuación dispara un evento `Stop` y cuenta como turno separado. Esto es intencional — cada turno consume capacidad real del modelo contra la suscripción. Los admins deberían fijar límites teniendo esto en cuenta.
-
-### ¿El bypass por cuenta personal cómo funciona exactamente?
-
-Durante el `setup`, el installer guarda el email de la cuenta de Claude actualmente logueada en `config.json` como `allowed_email`. En cada prompt, el hook ejecuta `claude auth status` y compara el email activo contra el guardado. Si difieren → bypass (no cuenta, no bloquea). Si coinciden o el comando falla → los límites se aplican normal (fail-safe). El email se cachea 1h para no spam comandos.
-
-### ¿Puedo usar esto para un equipo de trabajo?
-
-Sí. Funciona para cualquier grupo que comparta una sola suscripción de Claude Code — familias, equipos chicos, estudios. Cada deployment soporta un admin y múltiples usuarios.
-
----
-
-## :building_construction: Estructura del proyecto
-
-```
-claude-code-limiter-con-verificador-uninstall/
-├── package.json                ← workspace raíz (monorepo)
-├── packages/
-│   ├── cli/                    ← cliente CLI (se instala en cada máquina)
-│   │   ├── bin/
-│   │   │   └── cli.js          ← entry point
-│   │   └── src/
-│   │       ├── hook.js         ← hook standalone (cero deps de npm)
-│   │       ├── repo-hook.js    ← hook stateless para repos (Claude Code web)
-│   │       ├── gen-repo-hook.js ← generador de hooks de repo
-│   │       └── installer.js    ← setup, uninstall, sync, status
-│   ├── server/                 ← servidor admin (REST + WebSocket + dashboard)
-│   │   ├── bin/
-│   │   │   └── server.js
-│   │   ├── Dockerfile
-│   │   ├── docker-compose.yml
-│   │   └── src/
-│   │       ├── server/
-│   │       │   ├── index.js    ← Express app
-│   │       │   ├── db.js       ← schema SQLite + migraciones
-│   │       │   ├── ws.js       ← updates en vivo por WebSocket
-│   │       │   ├── routes/
-│   │       │   │   ├── hook-api.js   ← /api/v1/* (comunicación hook)
-│   │       │   │   └── admin-api.js  ← /api/admin/* (backend dashboard)
-│   │       │   └── services/
-│   │       │       ├── limiter.js    ← motor de evaluación de límites
-│   │       │       ├── usage.js      ← tracking + agregación
-│   │       │       └── auth.js       ← JWT (admin) + token (hook)
-│   │       └── dashboard/      ← dashboard vanilla servido por el server
-│   └── dashboard/              ← UI React+TS+Vite (versión nueva del dashboard)
-└── tests/
-    ├── api.test.js
-    ├── hook.test.js
-    └── limiter.test.js
-```
-
-**Tres paquetes, un monorepo:**
-- **CLI** (`packages/cli`) — installer + hook standalone. El hook tiene cero dependencias de npm (solo built-ins de Node).
-- **Server** (`packages/server`) — Express + better-sqlite3 + ws. Sirve REST API, dashboard y WebSocket en un solo puerto.
-- **Dashboard** (`packages/dashboard`) — UI moderna React + Vite (en desarrollo, aún no reemplaza al dashboard vanilla del server).
-
----
-
-## :handshake: Contribuir
-
-PRs bienvenidos. Proyecto open source bajo licencia MIT.
-
-```bash
-# Clonar e instalar
-git clone https://github.com/rmm-01/claude-code-limiter-con-verificador-uninstall.git
-cd claude-code-limiter-con-verificador-uninstall
-npm install
-
-# Iniciar servidor en desarrollo
-cd packages/server
-npm install
-ADMIN_PASSWORD=devpass node bin/server.js
-
-# Tests (TODO — placeholders por ahora)
-npm test
-```
-
-**Reglas clave:**
-- `packages/cli/src/hook.js` debe mantener **cero dependencias de npm** — solo built-ins de Node
-- El servidor usa Express + better-sqlite3 — mantenerlo simple
-- El dashboard servido por el server es HTML/CSS/JS vanilla — sin build step ni framework
-
----
-
-## :page_facing_up: Licencia
-
-[MIT](LICENSE) — Basha, 2026 (upstream original)
-Modificaciones del fork: Ricardo Mendoza, 2026.
-
----
-
-<p align="center">
-  <b>Ya no compartas a ciegas. Empieza a compartir con reglas.</b><br>
-  <a href="https://github.com/rmm-01/claude-code-limiter-con-verificador-uninstall">Fork (este repo)</a> · <a href="https://github.com/howincodes/claude-code-limiter">Upstream original</a> · <a href="https://github.com/rmm-01/claude-code-limiter-con-verificador-uninstall/issues">Issues</a>
-</p>
-
-## Créditos
-
-- [@Ageb1234](https://github.com/Ageb1234) (Angello Espinoza) — por ayudar a testear
+</div>

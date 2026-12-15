@@ -1,6 +1,7 @@
 node_modules/
 data/
-docs/
+docs/*
+!docs/demo.gif
 *.db
 *.db-wal
 *.db-shm
