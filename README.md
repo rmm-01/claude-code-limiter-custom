@@ -18,8 +18,6 @@ Fork de [howincodes/claude-code-limiter](https://github.com/howincodes/claude-co
 
 ![Recorrido por el dashboard: login, resumen, detalle de usuario, analíticas y configuración](docs/demo.gif)
 
-_Recorrido real del dashboard React con datos ficticios: login, resumen, detalle de usuario, analíticas y configuración._
-
 ---
 
 ## El problema
