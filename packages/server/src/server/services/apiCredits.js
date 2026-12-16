@@ -100,8 +100,11 @@ function computeCredits(snapshot, dias, todayIso) {
 async function fetchErp(desde) {
   const base = process.env.ERP_API_URL;
   const token = process.env.ERP_LIMITER_TOKEN;
-  if (!base || !token) return { error: 'Falta configurar ERP_API_URL y ERP_LIMITER_TOKEN en el servidor.' };
-  const url = `${base.replace(/\/+$/, '')}/erp-cost?desde=${desde}`;
+  const costPath = process.env.ERP_COST_PATH;
+  if (!base || !token || !costPath) {
+    return { error: 'Falta configurar ERP_API_URL, ERP_LIMITER_TOKEN y ERP_COST_PATH en el servidor.' };
+  }
+  const url = `${base.replace(/\/+$/, '')}/${costPath.replace(/^\/+/, '')}?desde=${desde}`;
   try {
     const res = await fetch(url, { headers: { 'X-Limiter-Token': token }, signal: AbortSignal.timeout(20000) });
     if (res.status === 401) return { error: 'El ERP rechazó el token (ERP_LIMITER_TOKEN distinto de Limiter__Token).' };

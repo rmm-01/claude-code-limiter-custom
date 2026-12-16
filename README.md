@@ -303,6 +303,9 @@ La desinstalación consulta primero `/api/v1/uninstall-check`: si el admin no ha
 | `PORT` | No | `3000` | Puerto HTTP |
 | `JWT_SECRET` | No | auto-generado | Secreto para sesiones persistentes del admin |
 | `DATA_DIR` | No | `./data` (o `/data` en Docker) | Ruta de `limiter.db` |
+| `ERP_API_URL` | No | - | URL base del ERP para consultar el saldo de créditos API (opcional) |
+| `ERP_COST_PATH` | No | - | Ruta del endpoint de costos del ERP, relativa a `ERP_API_URL` |
+| `ERP_LIMITER_TOKEN` | No | - | Token que el ERP espera en el header `X-Limiter-Token` |
 
 ### Reglas de límite en JSON
 
