@@ -22,6 +22,7 @@ Fork de [howincodes/claude-code-limiter](https://github.com/howincodes/claude-co
 
 - Mira el [recorrido en GIF](docs/demo.gif) y la captura del dashboard.
 - Para levantarlo local: `cd packages/server && npm install && ADMIN_PASSWORD=secret node bin/server.js` y abre `http://127.0.0.1:3000/dashboard`.
+- **Demo en Docker (sin ERP)**: `cd packages/server && docker compose -f docker-compose.demo.yml up --build`, abre `http://127.0.0.1:3000/dashboard` y entra con `admin123`. `ERP_DEMO=true` simula el endpoint de costos del ERP con datos ficticios; en Configuración puedes ingresar un saldo y una fecha de ejemplo para ver la tarjeta de créditos.
 - El despliegue con Docker y la instalación en cada máquina están en [Inicio rápido](#inicio-rápido).
 
 ![Dashboard de claude-code-limiter-custom](.github/dashboard-demo.png)
@@ -314,6 +315,7 @@ La desinstalación consulta primero `/api/v1/uninstall-check`: si el admin no ha
 | `ERP_API_URL` | No | - | URL base del ERP para consultar el saldo de créditos API (opcional) |
 | `ERP_COST_PATH` | No | - | Ruta del endpoint de costos del ERP, relativa a `ERP_API_URL` |
 | `ERP_LIMITER_TOKEN` | No | - | Token que el ERP espera en el header `X-Limiter-Token` |
+| `ERP_DEMO` | No | - | `true` simula el endpoint de costos del ERP con datos ficticios para probar el dashboard sin integración real |
 
 ### Reglas de límite en JSON
 

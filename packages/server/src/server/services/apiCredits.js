@@ -97,7 +97,27 @@ function computeCredits(snapshot, dias, todayIso) {
   };
 }
 
-async function fetchErp(desde) {
+function demoDias(desde, todayIso) {
+  const dias = [];
+  const cursor = new Date(`${desde}T00:00:00Z`);
+  const end = new Date(`${todayIso}T00:00:00Z`);
+  if (Number.isNaN(cursor.getTime()) || Number.isNaN(end.getTime())) return dias;
+  while (cursor <= end) {
+    const day = iso(cursor.getTime());
+    const dom = cursor.getUTCDate();
+    const weekend = cursor.getUTCDay() === 0 || cursor.getUTCDay() === 6;
+    const usd = day === todayIso ? 4.25 : weekend ? 1.1 + (dom % 3) * 0.35 : 4 + ((dom * 7) % 11) * 1.15;
+    dias.push({ fecha: `${day}T00:00:00Z`, usd: r2(usd) });
+    cursor.setUTCDate(dom + 1);
+  }
+  return dias;
+}
+
+async function fetchErp(desde, todayIso = iso(Date.now())) {
+  if (/^(1|true|yes)$/i.test(String(process.env.ERP_DEMO || ''))) {
+    const dias = demoDias(desde, todayIso);
+    return { dias, consulted_at: new Date().toISOString(), today_estimated_usd: dias.length ? dias[dias.length - 1].usd : 0 };
+  }
   const base = process.env.ERP_API_URL;
   const token = process.env.ERP_LIMITER_TOKEN;
   const costPath = process.env.ERP_COST_PATH;
@@ -123,11 +143,11 @@ async function getApiCredits(snapshot, nowMs = Date.now()) {
   if (!snapshot) return { snapshot: null };
   const todayIso = new Date(nowMs).toISOString().slice(0, 10);
   const desde = fetchFrom(snapshot, todayIso);
-  const key = `${desde}|${JSON.stringify(snapshot)}`;
+  const key = `${desde}|${todayIso}|${JSON.stringify(snapshot)}`;
   let erp;
   if (cache && cache.key === key && nowMs - cache.at < CACHE_MS) erp = cache.value;
   else {
-    erp = await fetchErp(desde);
+    erp = await fetchErp(desde, todayIso);
     cache = { key, at: nowMs, value: erp };
   }
   if (erp.error) return { snapshot, error: erp.error };

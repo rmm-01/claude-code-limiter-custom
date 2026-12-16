@@ -1,0 +1,20 @@
+services:
+  limiter:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      DATA_DIR: /data
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
+      JWT_SECRET: ${JWT_SECRET:-demo-only-secret-change-me-0123456789abcdef}
+      ERP_DEMO: "true"
+    volumes:
+      - limiter-demo-data:/data
+    restart: unless-stopped
+
+volumes:
+  limiter-demo-data:

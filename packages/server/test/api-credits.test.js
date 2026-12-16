@@ -2,7 +2,7 @@
 
 const test = require('node:test');
 const assert = require('node:assert');
-const { parseSnapshot, cycleStart, fetchFrom, computeCredits } = require('../src/server/services/apiCredits.js');
+const { parseSnapshot, cycleStart, fetchFrom, computeCredits, getApiCredits, clearCache } = require('../src/server/services/apiCredits.js');
 
 // Real ERP answer of 2026-11-12 (Console showed 35.63 spent this month).
 const dias = [
@@ -84,4 +84,29 @@ test('snapshot validation', () => {
     { amount_usd: 10, date: '2026-11-12', credit_day: 32 },
     { amount_usd: 10, date: '2026-11-12', credit_day: 2.5 },
   ]) assert.strictEqual(typeof parseSnapshot(bad, '2026-11-12'), 'string', JSON.stringify(bad));
+});
+
+
+test('ERP_DEMO=true simula el endpoint de costos sin configurar el ERP', async () => {
+  const prev = { demo: process.env.ERP_DEMO, url: process.env.ERP_API_URL, token: process.env.ERP_LIMITER_TOKEN, path: process.env.ERP_COST_PATH };
+  delete process.env.ERP_API_URL;
+  delete process.env.ERP_LIMITER_TOKEN;
+  delete process.env.ERP_COST_PATH;
+  process.env.ERP_DEMO = 'true';
+  clearCache();
+  try {
+    const snapshot = { amount_usd: 150, date: '2026-11-12', credit_usd: 200, credit_day: 27 };
+    const r = await getApiCredits(snapshot, Date.parse('2026-11-15T12:00:00Z'));
+    assert.strictEqual(r.error, undefined);
+    assert.strictEqual(typeof r.balance_usd, 'number');
+    assert.ok(r.balance_usd >= 0);
+    assert.ok(r.month_usd > 0);
+    assert.strictEqual(r.plan_renews, '2026-11-27');
+    assert.ok(r.consulted_at);
+  } finally {
+    clearCache();
+    for (const [key, env] of [['demo', 'ERP_DEMO'], ['url', 'ERP_API_URL'], ['token', 'ERP_LIMITER_TOKEN'], ['path', 'ERP_COST_PATH']]) {
+      if (prev[key] === undefined) delete process.env[env]; else process.env[env] = prev[key];
+    }
+  }
 });
