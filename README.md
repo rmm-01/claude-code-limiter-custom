@@ -18,6 +18,14 @@ Fork de [howincodes/claude-code-limiter](https://github.com/howincodes/claude-co
 
 ![Recorrido por el dashboard: login, resumen, detalle de usuario, analíticas y configuración](docs/demo.gif)
 
+## Probar ahora
+
+- Mira el [recorrido en GIF](docs/demo.gif) y la captura del dashboard.
+- Para levantarlo local: `cd packages/server && npm install && ADMIN_PASSWORD=secret node bin/server.js` y abre `http://127.0.0.1:3000/dashboard`.
+- El despliegue con Docker y la instalación en cada máquina están en [Inicio rápido](#inicio-rápido).
+
+![Dashboard de claude-code-limiter-custom](.github/dashboard-demo.png)
+
 ---
 
 ## El problema
