@@ -7,6 +7,7 @@
 Cuotas por usuario, presupuesto de créditos o dólares, límites de effort y tokens, dashboard en tiempo real y kill switch remoto.
 
 [![Repo](https://img.shields.io/badge/repo-rmm--01-2F80ED?style=flat-square&logo=github&logoColor=white)](https://github.com/rmm-01/claude-code-limiter-custom)
+[![CI](https://github.com/rmm-01/claude-code-limiter-custom/actions/workflows/ci.yml/badge.svg)](https://github.com/rmm-01/claude-code-limiter-custom/actions/workflows/ci.yml)
 [![License](https://img.shields.io/badge/license-MIT-22C55E?style=flat-square)](LICENSE)
 [![Node.js](https://img.shields.io/badge/Node.js-%E2%89%A518-339933?style=flat-square&logo=nodedotjs&logoColor=white)](https://nodejs.org)
 [![React](https://img.shields.io/badge/React%2019%20%2B%20Vite-61DAFB?style=flat-square&logo=react&logoColor=black)](packages/dashboard)
